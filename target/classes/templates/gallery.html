@@ -3,10 +3,18 @@
 <head>
     <meta charset="UTF-8">
     <title>Galerie d'images</title>
+
     <!-- Bootstrap CSS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <style>
+        .card-img-top {
+            cursor: pointer;
+        }
+    </style>
 </head>
 <body>
+
 <div class="container mt-4">
     <div class="d-flex justify-content-between align-items-center mb-4">
         <h1>Galerie d'images</h1>
@@ -15,26 +23,72 @@
 
     <div class="row">
         <div class="col-md-3 mb-4" th:each="image : ${images}">
-            <div class="card">
-                <img th:src="@{'/images/' + ${image}}" class="card-img-top" style="height:200px; object-fit:cover;" alt="Image"/>
+            <div class="card shadow-sm">
+                
+                <!-- Image cliquable -->
+                <img th:src="@{'/images/' + ${image}}"
+                     class="card-img-top"
+                     style="height:200px; object-fit:cover;"
+                     alt="Image"
+                     th:attr="data-filename=${image}"
+                     onclick="openModal(this)"/>
+
                 <div class="card-body text-center">
-                    <p class="card-text" th:text="${image}">Nom de l'image</p>
-                    <button class="btn btn-danger delete-btn w-100" th:attr="data-filename=${image}">Supprimer</button>
+                    
+                    <!-- Nom de l'image (10 premiers caractères) -->
+                    <p class="card-text fw-bold"
+                       th:text="${#strings.length(image) > 10 ? #strings.substring(image,0,10) + '...' : image}">
+                        Nom image
+                    </p>
+
+                    <button class="btn btn-danger delete-btn w-100"
+                            th:attr="data-filename=${image}">
+                        Supprimer
+                    </button>
                 </div>
             </div>
         </div>
     </div>
 </div>
 
-<!-- Bootstrap JS + Popper -->
+<!-- MODAL Bootstrap -->
+<div class="modal fade" id="imageModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalTitle">Image</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+
+            <div class="modal-body text-center">
+                <img id="modalImage" src="" class="img-fluid rounded">
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<!-- Bootstrap JS -->
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
 
-<!-- Script pour la suppression -->
+<!-- Script Modal + Suppression -->
 <script>
-document.addEventListener("DOMContentLoaded", function() {
+const modal = new bootstrap.Modal(document.getElementById('imageModal'));
+const modalImage = document.getElementById('modalImage');
+const modalTitle = document.getElementById('modalTitle');
+
+function openModal(img) {
+    modalImage.src = img.src;
+    modalTitle.textContent = img.dataset.filename;
+    modal.show();
+}
+
+document.addEventListener("DOMContentLoaded", function () {
     document.querySelectorAll(".delete-btn").forEach(btn => {
-        btn.addEventListener("click", function() {
+        btn.addEventListener("click", function () {
             const filename = this.dataset.filename;
+
             if (confirm("Voulez-vous vraiment supprimer cette image ?")) {
                 fetch('/images/' + filename, { method: 'DELETE' })
                     .then(response => {
@@ -45,14 +99,12 @@ document.addEventListener("DOMContentLoaded", function() {
                             alert("Erreur lors de la suppression");
                         }
                     })
-                    .catch(err => {
-                        console.error(err);
-                        alert("Erreur lors de la suppression");
-                    });
+                    .catch(() => alert("Erreur lors de la suppression"));
             }
         });
     });
 });
 </script>
+
 </body>
 </html>
